@@ -55,6 +55,7 @@ local defaults = {
 local trackers = {}    -- enabled trackers, in display order
 local states = {}      -- tracker key -> { present, expires, lastName, suggest, instanceID, covered, replacedBy }
 local auraDirty = true -- buffs changed since the last successful scan
+local meansDirty = true -- bags, spells or level changed: see RefreshMeans
 local sentAt = {}      -- castGUID -> GetTime() of a cast you started, until it lands
 local sentSelf = {}    -- castGUID -> true if that cast is aimed at you
 local sentCount = 0
@@ -250,6 +251,7 @@ function FB:RebuildTrackers()
         end
         t.defaultDuration = def.duration
         t.needsSpell = def.needsSpell ~= false
+        if def.means and cfg.onlyIfHave then t.means = def.means end
         t.noUsable = def.noUsable
         t.castIDs = def.cast or {}
         for _, id in ipairs(def.buffs or {}) do
@@ -354,6 +356,7 @@ function FB:RefreshSpells()
     self:RefreshTracking()
     -- a new rank can make someone else's buff weaker than yours, a new blessing leaves room
     auraDirty = true
+    meansDirty = true
 end
 
 -- Minimap tracking (Find Herbs, Sense Undead, Track Beasts, ...) is no buff; the game
@@ -383,6 +386,44 @@ function FB:RefreshTracking()
             end
         end
     end
+end
+
+-- "Only if I have one" (def.means): whether you know one of the spells or carry one of
+-- the items and can use it (poisons are for rogues only, some items need a level).
+-- Runs on the next update after your bags, spells or level changed.
+local function RefreshMeans()
+    meansDirty = false
+    for _, t in ipairs(trackers) do
+        if t.means then
+            local had, has = t.hasMeans, false
+            for _, id in ipairs(t.means.spells or {}) do
+                if KnownSpell(id) then
+                    has = true
+                    break
+                end
+            end
+            if not has then
+                for _, id in ipairs(t.means.items or {}) do
+                    if C_Item.GetItemCount(id) > 0 and C_Item.IsUsableItem(id) then
+                        has = true
+                        break
+                    end
+                end
+            end
+            t.hasMeans = has
+            if had ~= has then
+                Debug("items: %s %s", t.key, has and "on, you have something for it" or "off, nothing for it in your bags")
+            end
+        end
+    end
+end
+
+-- Whether a reminder applies to you right now: you know its spell, and with "Only if
+-- I have one" you have something for it.
+local function Active(t)
+    if t.needsSpell and not t.castSpell then return false end
+    if t.means and not t.hasMeans then return false end
+    return true
 end
 
 -------------------------------------------------------------------------------
@@ -969,9 +1010,10 @@ local function GloballyHidden(p, inCombat)
 end
 
 -- Status of one tracker: nil (all good), "missing" or "expiring" (+ seconds left),
--- false if it doesn't apply right now (spell not learned, no weapon in the slot).
+-- false if it doesn't apply right now (spell not learned, nothing to apply it with, no
+-- weapon in the slot).
 local function Evaluate(t, now, p)
-    if t.needsSpell and not t.castSpell then return false end
+    if not Active(t) then return false end
     local st = t.state
 
     if t.kind == "weapon" then
@@ -1000,6 +1042,7 @@ end
 
 function FB:Update()
     local p = self.db.profile
+    if meansDirty then RefreshMeans() end
     if auraDirty then
         local ok, found, hidden = ScanAuras()
         if ok then
@@ -1016,7 +1059,7 @@ function FB:Update()
         -- preview while placing the bar
         for i, t in ipairs(trackers) do
             t.heard = nil
-            if not (t.needsSpell and not t.castSpell) then
+            if Active(t) then
                 n = n + 1
                 if i % 2 == 1 then
                     ShowIcon(n, t, "expiring", 8, p)
@@ -1179,10 +1222,13 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
         FB:RefreshTracking()
     elseif event == "SPELLS_CHANGED" then
         FB:RefreshSpells()
+    elseif event == "BAG_UPDATE_DELAYED" or event == "PLAYER_LEVEL_UP" then
+        meansDirty = true
     elseif event == "PLAYER_ENTERING_WORLD" then
         FB:RebuildTrackers()
     else -- PLAYER_ALIVE, PLAYER_UNGHOST
         auraDirty = true
+        meansDirty = true -- in case the game called an item unusable while you were dead
     end
 end)
 
@@ -1206,10 +1252,6 @@ local function HiddenProbeIDs()
         end
     end
     return hiddenProbe
-end
-
-local function Active(t)
-    return not (t.needsSpell and not t.castSpell)
 end
 
 -- The active reminders a buff counts for. note "weaker": someone else's, weaker than the
@@ -1420,7 +1462,7 @@ function FB:OnEnable()
     for _, event in ipairs({
         "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED",
         "ADDON_RESTRICTION_STATE_CHANGED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-        "MINIMAP_UPDATE_TRACKING",
+        "MINIMAP_UPDATE_TRACKING", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP",
     }) do
         eventFrame:RegisterEvent(event)
     end

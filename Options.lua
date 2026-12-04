@@ -323,6 +323,18 @@ local function BuildTrackerArgs()
                         Rebuild()
                     end,
                 },
+                onlyIfHave = {
+                    type = "toggle",
+                    name = "Only if I have one",
+                    desc = def.means and def.means.desc,
+                    order = 1.5,
+                    hidden = not def.means,
+                    get = function() return cfg().onlyIfHave end,
+                    set = function(_, v)
+                        cfg().onlyIfHave = v
+                        Rebuild()
+                    end,
+                },
                 combatOnly = {
                     type = "toggle",
                     name = "Only in combat",

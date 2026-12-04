@@ -30,6 +30,31 @@ local _, ns = ...
 --               one is on you there is nothing to add; once it runs out, yours is gone
 --   desc        tooltip in the options
 --   default     enabled in a new profile
+--   means       { spells, items, desc } for the "Only if I have one" option: the reminder
+--               then only shows while you know one of the spells or carry one of the
+--               items and can use it; desc is the option's tooltip
+
+-- Windfury, Flametongue, Frostbrand, Rockbiter
+local IMBUES = { 8232, 8024, 8033, 8017 }
+
+-- Items that put a temporary enchant on a weapon. From forever.warcraftdb.com (temporary
+-- enchantments and the items that apply them); the rogue poisons by hand, the database
+-- doesn't link them. Fishing lures are left out, fishing poles don't count as weapons.
+local WEAPON_ENCHANT_ITEMS = {
+    2862, 2863, 2871, 7964, 12404, 18262, 23122,    -- sharpening stones
+    3239, 3240, 3241, 7965, 12643,                  -- weightstones
+    20744, 20746, 20750, 20749, 23123,              -- wizard oils
+    20745, 20747, 20748,                            -- mana oils
+    3824, 3829,                                     -- Shadow Oil, Frost Oil
+    287978, 287979, 287980,                         -- second Rough/Elemental Sharpening Stone and Lesser Wizard Oil in the Forever data
+    6947, 6949, 6950, 8926, 8927, 8928,             -- Instant Poison I-VI
+    2892, 2893, 8984, 8985, 20844,                  -- Deadly Poison I-V
+    10918, 10920, 10921, 10922,                     -- Wound Poison I-IV
+    3775, 3776,                                     -- Crippling Poison I-II
+    5237, 6951, 9186,                               -- Mind-numbing Poison I-III
+    -- Season of Discovery items, they are in the Forever data too
+    211845, 217345, 217346, 217347, 226374, 234444, 232611,
+}
 
 ns.CLASS_TRACKERS = {
     WARRIOR = {
@@ -124,7 +149,7 @@ ns.CLASS_TRACKERS = {
     SHAMAN = {
         -- Windfury, Flametongue, Frostbrand, Rockbiter: weapon enchants, not buffs.
         -- Shamans can't dual-wield on Forever, so main hand only.
-        { key = "imbueMainHand", kind = "weapon", slot = "MainHand", label = "Weapon imbue", cast = { 8232, 8024, 8033, 8017 }, default = true },
+        { key = "imbueMainHand", kind = "weapon", slot = "MainHand", label = "Weapon imbue", cast = IMBUES, default = true },
         { key = "lightningShield", buffs = { 324 }, cast = { 324 }, selfCast = true, duration = 600, default = false },
     },
     ROGUE = {
@@ -141,11 +166,21 @@ ns.GENERAL_TRACKERS = {
         key = "weaponMainHand", kind = "weapon", slot = "MainHand", label = "Weapon buff (main hand)",
         desc = "Any temporary weapon enchant: sharpening stones, weightstones, wizard and mana oils, poisons, imbues.",
         needsSpell = false, default = false,
+        means = {
+            spells = IMBUES, items = WEAPON_ENCHANT_ITEMS,
+            desc = "Only remind while you have a sharpening stone, weightstone, oil or poison in your bags "
+                .. "that you can use, or know a shaman weapon imbue.",
+        },
     },
     {
         key = "weaponOffHand", kind = "weapon", slot = "OffHand", label = "Weapon buff (off hand)",
         desc = "Any temporary weapon enchant on the off-hand weapon. Shields and off-hand items are ignored.",
         needsSpell = false, default = false,
+        -- imbues only go on the main hand: shamans can't dual-wield on Forever
+        means = {
+            items = WEAPON_ENCHANT_ITEMS,
+            desc = "Only remind while you have a sharpening stone, weightstone, oil or poison in your bags that you can use.",
+        },
     },
     {
         -- from sitting at a campfire; the bonuses of the camp objects come with it

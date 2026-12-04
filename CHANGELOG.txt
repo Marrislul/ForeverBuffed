@@ -1,4 +1,4 @@
-0.0.8
+0.0.9
 
 NEW
-- Sound when one of your buffs runs out or is gone (General tab, off by default). Pick one of a few game sounds or enter your own sound ID. It doesn't play when the icons just show up again, e.g. after logging in or dying.
+- "Only if I have one" for the weapon buff reminders (Class & General tab). The reminder then only shows while you have a sharpening stone, weightstone, oil or poison in your bags that you can use, or know a shaman weapon imbue. Handy if you share one profile between characters.
