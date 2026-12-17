@@ -208,6 +208,9 @@ ns.GENERAL_TRACKERS = {
 -- - Scrolls never stacked with the class buff of the same stat; the stronger one wins.
 -- - Intellect elixirs: reported not to stack with Arcane Intellect. Only the pure Intellect
 --   ones, not Owl, Cunning or Sages.
+-- - Thorns, the Imp's Fire Shield and Crystal Spire are damage shields. A player reported
+--   that Fire Shield replaces Thorns, Warcraft Wiki says "Does not stack with Thorns" (for
+--   Classic and Forever), and a Wowhead comment says the same for Crystal Spire.
 -- - Not here: the Blood Shard buffs from Mangletooth (Wisdom of Agamaggan 7764, Rising
 --   Spirit 10767) stack with class buffs.
 ns.EXCLUSIVE_GROUPS = {
@@ -237,6 +240,13 @@ ns.EXCLUSIVE_GROUPS = {
     {
         byName = { 1126, 21849 },           -- Mark of the Wild, Gift of the Wild
         byID = { 1230653 },                 -- Boosted Stats (camp: Enchanted Lute), not the Fish Bowl one
+    },
+    {
+        byName = { 467 },                   -- Thorns
+        byID = {
+            2947, 8316, 8317, 11770, 11771, -- the warlock Imp's Fire Shield I-V
+            15279,                          -- Crystal Spire (Un'Goro crystal item)
+        },
     },
 }
 

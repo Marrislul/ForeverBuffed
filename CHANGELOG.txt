@@ -1,4 +1,4 @@
-0.0.9
+0.0.10
 
-NEW
-- "Only if I have one" for the weapon buff reminders (Class & General tab). The reminder then only shows while you have a sharpening stone, weightstone, oil or poison in your bags that you can use, or know a shaman weapon imbue. Handy if you share one profile between characters.
+FIXES
+- Druids: the Thorns reminder no longer asks you to recast Thorns while you have Fire Shield from a warlock's Imp or Crystal Spire. They don't stack with Thorns, so they count as Thorns now. To be reminded anyway, turn off "Non-stacking buffs count" for the Thorns reminder.
